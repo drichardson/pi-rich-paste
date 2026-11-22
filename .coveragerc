@@ -1,3 +1,6 @@
 [run]
 branch = True
 source = skills/rich-paste/scripts
+; Native Wayland is ABI glue exercised on a real compositor; CI has no display server.
+omit =
+    skills/rich-paste/scripts/wayland_clipboard.py
