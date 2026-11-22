@@ -1,8 +1,4 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.10"
-# dependencies = []
-# ///
+#!/usr/bin/env python3
 """Put Markdown on the clipboard as rich text (HTML + plain text) for pasting into Slack.
 
 Usage:
@@ -84,7 +80,7 @@ def grid(rows):
     widths = [max(width(r[i]) for r in rows) for i in range(cols)]
 
     def fmt(r):
-        return " | ".join(c + " " * (w - width(c)) for c, w in zip(r, widths, strict=True)).rstrip()
+        return " | ".join(c + " " * (w - width(c)) for c, w in zip(r, widths)).rstrip()
 
     return [fmt(rows[0]), "-+-".join("-" * w for w in widths)] + [fmt(r) for r in rows[1:]]
 

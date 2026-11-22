@@ -1,17 +1,12 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.10"
-# dependencies = ["pytest"]
-# ///
+#!/usr/bin/env python3
 import base64
 import json
 import platform
 import struct
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
-
-import pytest
 
 SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -62,21 +57,28 @@ def test_custom_data_round_trip():
     assert read_custom_data(slack_paste.chromium_custom_data(pairs)) == dict(pairs)
 
 
-@pytest.mark.skipif(platform.system() != "Darwin", reason="macOS clipboard only")
-def test_mac_clipboard_has_slack_format(tmp_path):
-    md = tmp_path / "m.md"
-    md.write_text("**Hi**\n- one\n- two\n", encoding="utf-8")
-    subprocess.run([sys.executable, str(SCRIPTS / "slack_paste.py"), str(md)], check=True)
-    b64 = subprocess.run(
-        ["osascript", "-l", "JavaScript", "-e",
-         'ObjC.import("AppKit");$.NSPasteboard.generalPasteboard'
-         '.dataForType("org.chromium.web-custom-data").base64EncodedStringWithOptions(0).js'],
-        check=True, capture_output=True, text=True,
-    ).stdout.strip()
-    data = read_custom_data(base64.b64decode(b64))
-    assert json.loads(data["slack/texty"]) == slack_paste.to_delta(md.read_text())
-    assert data["public.utf8-plain-text"] == md.read_text().strip()
+def test_mac_clipboard_has_slack_format():
+    if platform.system() != "Darwin":
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        md = Path(tmp) / "m.md"
+        md.write_text("**Hi**\n- one\n- two\n", encoding="utf-8")
+        subprocess.run([sys.executable, str(SCRIPTS / "slack_paste.py"), str(md)], check=True)
+        b64 = subprocess.run(
+            ["osascript", "-l", "JavaScript", "-e",
+             'ObjC.import("AppKit");$.NSPasteboard.generalPasteboard'
+             '.dataForType("org.chromium.web-custom-data").base64EncodedStringWithOptions(0).js'],
+            check=True, capture_output=True, text=True,
+        ).stdout.strip()
+        data = read_custom_data(base64.b64decode(b64))
+        assert json.loads(data["slack/texty"]) == slack_paste.to_delta(md.read_text())
+        assert data["public.utf8-plain-text"] == md.read_text().strip()
 
 
 if __name__ == "__main__":
-    sys.exit(pytest.main([__file__, "-q", *sys.argv[1:]]))
+    test_self_test()
+    test_delta_matches_slack_copy()
+    test_delta_blocks()
+    test_custom_data_round_trip()
+    test_mac_clipboard_has_slack_format()
+    print("ok")

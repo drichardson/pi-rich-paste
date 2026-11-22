@@ -1,12 +1,6 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.10"
-# dependencies = ["pytest"]
-# ///
+#!/usr/bin/env python3
 import sys
 from pathlib import Path
-
-import pytest
 
 SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -17,12 +11,18 @@ def test_targets():
     assert set(paste.TARGETS) == {"slack", "signal"}
 
 
-def test_dispatch(monkeypatch):
+def test_dispatch():
     seen = []
-    monkeypatch.setitem(paste.TARGETS, "signal", seen.append)
-    paste.paste("signal", "**hi**")
+    original = paste.TARGETS["signal"]
+    paste.TARGETS["signal"] = seen.append
+    try:
+        paste.paste("signal", "**hi**")
+    finally:
+        paste.TARGETS["signal"] = original
     assert seen == ["**hi**"]
 
 
 if __name__ == "__main__":
-    sys.exit(pytest.main([__file__, "-q", *sys.argv[1:]]))
+    test_targets()
+    test_dispatch()
+    print("ok")

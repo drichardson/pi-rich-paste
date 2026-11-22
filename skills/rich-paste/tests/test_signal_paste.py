@@ -1,13 +1,7 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.10"
-# dependencies = ["pytest"]
-# ///
+#!/usr/bin/env python3
 import struct
 import sys
 from pathlib import Path
-
-import pytest
 
 SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -59,4 +53,8 @@ def test_custom_data_round_trip():
 
 
 if __name__ == "__main__":
-    sys.exit(pytest.main([__file__, "-q", *sys.argv[1:]]))
+    test_self_test()
+    test_example()
+    test_markdown_links()
+    test_custom_data_round_trip()
+    print("ok")

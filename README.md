@@ -5,18 +5,18 @@ A [Pi](https://pi.dev) package that copies Markdown to the clipboard as rich tex
 ## Install
 
 ```bash
-pi install git:gitlab.com/drichardson/rich-paste@v0.1.0
+pi install git:gitlab.com/drichardson/rich-paste@v0.1.1
 ```
 
 Or try it without changing settings:
 
 ```bash
-pi -e git:gitlab.com/drichardson/rich-paste@v0.1.0
+pi -e git:gitlab.com/drichardson/rich-paste@v0.1.1
 ```
 
 ## Requirements
 
-- [uv](https://docs.astral.sh/uv/)
+- Python 3.9+
 - On Linux, `wl-copy` (Wayland) or `xclip` (X11)
 - macOS uses `osascript`; Windows uses PowerShell
 
@@ -39,6 +39,8 @@ Signal additionally supports `||spoiler||`. Markdown links become `label (url)` 
 Add a module in `skills/rich-paste/scripts/` exposing `paste(markdown)`, then register it in `TARGETS` in `paste.py`.
 
 ## Tests
+
+Run with the system Python; no test dependencies:
 
 ```bash
 skills/rich-paste/tests/test_paste.py

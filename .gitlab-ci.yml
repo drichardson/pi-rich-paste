@@ -1,0 +1,6 @@
+test:
+  image: python:3.9-slim
+  script:
+    - ./skills/rich-paste/tests/test_paste.py
+    - ./skills/rich-paste/tests/test_signal_paste.py
+    - ./skills/rich-paste/tests/test_slack_paste.py
