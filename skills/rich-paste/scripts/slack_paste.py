@@ -339,11 +339,14 @@ def self_test():
     print("ok")
 
 
-if __name__ == "__main__":
-    args = sys.argv[1:]
+def main(args):
     if args and args[0] == "--self-test":
         self_test()
     else:
         md = open(args[0], encoding="utf-8").read() if args else sys.stdin.read()
         paste(md)
         print("Rich text copied — paste into Slack with Cmd+V / Ctrl+V (or middle click on Linux).", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

@@ -16,7 +16,7 @@ pi -e git:gitlab.com/drichardson/rich-paste@v0.1.1
 
 ## Requirements
 
-- Python 3.9+
+- Python 3.10+
 - On Linux, `wl-copy` (Wayland) or `xclip` (X11)
 - macOS uses `osascript`; Windows uses PowerShell
 
@@ -40,12 +40,11 @@ Add a module in `skills/rich-paste/scripts/` exposing `paste(markdown)`, then re
 
 ## Tests
 
-Run with the system Python; no test dependencies:
-
 ```bash
-skills/rich-paste/tests/test_paste.py
-skills/rich-paste/tests/test_slack_paste.py
-skills/rich-paste/tests/test_signal_paste.py
+pip install pytest pytest-mock coverage
+pytest skills/rich-paste/tests
+coverage run --branch -m pytest -q skills/rich-paste/tests
+coverage report --fail-under=95
 ```
 
-Each converter also has a `--self-test` flag that does not touch the clipboard.
+Coverage must stay at or above 95%. Each converter also has a `--self-test` flag that does not touch the clipboard.

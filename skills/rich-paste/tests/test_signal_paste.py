@@ -1,7 +1,9 @@
-#!/usr/bin/env python3
+import io
 import struct
 import sys
 from pathlib import Path
+
+import pytest
 
 SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -52,9 +54,51 @@ def test_custom_data_round_trip():
     assert read_custom_data(signal_paste.chromium_custom_data(pairs)) == dict(pairs)
 
 
-if __name__ == "__main__":
-    test_self_test()
-    test_example()
-    test_markdown_links()
-    test_custom_data_round_trip()
-    print("ok")
+def test_copy_backends(mocker):
+    run = mocker.patch.object(signal_paste, "run")
+    mocker.patch.object(signal_paste.platform, "system", return_value="Darwin")
+    signal_paste.copy("<div>x</div>", "x")
+    assert run.call_args.args[0][0] == "osascript"
+    assert run.call_args.kwargs["env"]["SIGNAL_PASTE_TEXT"]
+
+    run = mocker.patch.object(signal_paste, "run")
+    mocker.patch.object(signal_paste.platform, "system", return_value="Windows")
+    signal_paste.copy("<div>x</div>", "x")
+    assert isinstance(run.call_args.args[1], bytes)
+    assert run.call_args.args[2]["SIGNAL_PASTE_TEXT"] == "x"
+
+    run = mocker.patch.object(signal_paste, "run")
+    mocker.patch.object(signal_paste.platform, "system", return_value="Linux")
+    mocker.patch.object(signal_paste.shutil, "which", side_effect=lambda name: "/usr/bin/wl-copy" if name == "wl-copy" else None)
+    signal_paste.copy("<div>x</div>", "x")
+    assert [call.args[0][0] for call in run.call_args_list] == ["wl-copy", "wl-copy"]
+
+    run = mocker.patch.object(signal_paste, "run")
+    mocker.patch.object(signal_paste.shutil, "which", side_effect=lambda name: "/usr/bin/xclip" if name == "xclip" else None)
+    signal_paste.copy("<div>x</div>", "x")
+    assert [call.args[0][0] for call in run.call_args_list] == ["xclip", "xclip"]
+
+    mocker.patch.object(signal_paste.shutil, "which", return_value=None)
+    with pytest.raises(SystemExit, match="wl-copy"):
+        signal_paste.copy("<div>x</div>", "x")
+
+
+def test_run(mocker):
+    run = mocker.patch.object(signal_paste.subprocess, "run")
+    signal_paste.run(["echo"], stdin=b"x", env={"A": "B"})
+    run.assert_called_once_with(["echo"], input=b"x", check=True, env={"A": "B"})
+
+
+def test_main(mocker, tmp_path):
+    path = tmp_path / "message.md"
+    path.write_text("**x**", encoding="utf-8")
+    paste = mocker.patch.object(signal_paste, "paste")
+    signal_paste.main([str(path)])
+    paste.assert_called_once_with("**x**")
+
+    paste.reset_mock()
+    mocker.patch.object(signal_paste.sys, "stdin", io.StringIO("**y**"))
+    signal_paste.main([])
+    paste.assert_called_once_with("**y**")
+
+    signal_paste.main(["--self-test"])

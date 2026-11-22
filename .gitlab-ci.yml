@@ -2,8 +2,8 @@ test:
   image: python:$PYTHON_VERSION-slim
   parallel:
     matrix:
-      - PYTHON_VERSION: ["3.9", "3.15"]
+      - PYTHON_VERSION: ["3.10", "3.15"]
   script:
-    - ./skills/rich-paste/tests/test_paste.py
-    - ./skills/rich-paste/tests/test_signal_paste.py
-    - ./skills/rich-paste/tests/test_slack_paste.py
+    - pip install --quiet pytest pytest-mock coverage
+    - coverage run --branch -m pytest -q skills/rich-paste/tests
+    - coverage report --fail-under=95
