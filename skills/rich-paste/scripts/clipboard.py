@@ -33,10 +33,11 @@ def chromium_custom_data(pairs):
 
 
 def cf_html(body):
-    doc = "<html><body><!--StartFragment-->%s<!--EndFragment--></body></html>" % body
+    doc = "<!--StartFragment-->%s<!--EndFragment-->" % body
     header = "Version:0.9\r\nStartHTML:{:010}\r\nEndHTML:{:010}\r\nStartFragment:{:010}\r\nEndFragment:{:010}\r\n"
     start = len(header.format(0, 0, 0, 0).encode())
-    return header.format(start, start + len(doc), start + len("<!--StartFragment-->"), start + len(doc) - len("<!--EndFragment-->")) + doc
+    end = start + len(doc.encode())
+    return header.format(start, end, start + len("<!--StartFragment-->"), end - len("<!--EndFragment-->")) + doc
 
 
 def write(body, text, custom=None):

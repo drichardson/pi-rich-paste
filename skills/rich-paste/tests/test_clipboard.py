@@ -49,6 +49,18 @@ def test_custom_data_round_trip():
     assert values == dict(pairs)
 
 
+def test_cf_html_offsets_are_bytes():
+    body = "<html><body>hé</body></html>"
+    doc = clipboard.cf_html(body).encode()
+    fields = doc.split(b"\r\n", 5)
+    header, fragment = fields[:5], fields[5]
+    offsets = dict(line.split(b":") for line in header[1:])
+    start_html, end_html = int(offsets[b"StartHTML"]), int(offsets[b"EndHTML"])
+    start, end = int(offsets[b"StartFragment"]), int(offsets[b"EndFragment"])
+    assert doc[start_html:end_html] == fragment
+    assert doc[start:end] == body.encode()
+
+
 def test_mac_write_custom(mocker):
     run = mac(mocker)
     clipboard.write("<b>x</b>", "x", b"custom")
