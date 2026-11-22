@@ -1,17 +1,17 @@
-# rich-paste
+# pi-rich-paste
 
 A [Pi](https://pi.dev) package that copies Markdown to the clipboard as rich text for Slack and Signal. The skill writes each app's native clipboard representation, so formatting survives the paste instead of arriving as asterisks.
 
 ## Install
 
 ```bash
-pi install git:gitlab.com/drichardson/rich-paste@v0.1.1
+pi install git:gitlab.com/drichardson/pi-rich-paste@v0.1.1
 ```
 
 Or try it without changing settings:
 
 ```bash
-pi -e git:gitlab.com/drichardson/rich-paste@v0.1.1
+pi -e git:gitlab.com/drichardson/pi-rich-paste@v0.1.1
 ```
 
 ## Requirements
