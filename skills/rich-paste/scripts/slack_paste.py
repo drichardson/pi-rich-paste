@@ -274,14 +274,31 @@ def copy(body, text, delta):
             "[System.Windows.Forms.Clipboard]::SetDataObject($d,$true)"
         )
         run(["powershell", "-NoProfile", "-STA", "-Command", ps], cf_html(body), env_text=text)
-    elif shutil.which("wl-copy"):
-        run(["wl-copy", "--type", "text/html"], body)
-        run(["wl-copy", "--primary", "--type", "text/html"], body)
-    elif shutil.which("xclip"):
-        run(["xclip", "-selection", "clipboard", "-t", "text/html"], body)
-        run(["xclip", "-selection", "primary", "-t", "text/html"], body)
     else:
-        sys.exit("install wl-copy (Wayland) or xclip (X11) to copy rich text")
+        attempted = 0
+        failures = []
+        for tool, commands in (
+            ("wl-copy", (
+                ["wl-copy", "--type", "text/html"],
+                ["wl-copy", "--primary", "--type", "text/html"],
+            )),
+            ("xclip", (
+                ["xclip", "-selection", "clipboard", "-t", "text/html"],
+                ["xclip", "-selection", "primary", "-t", "text/html"],
+            )),
+        ):
+            if not shutil.which(tool):
+                continue
+            attempted += 1
+            try:
+                for command in commands:
+                    run(command, body)
+            except (OSError, subprocess.CalledProcessError) as error:
+                failures.append(error)
+        if not attempted:
+            sys.exit("install wl-copy (Wayland) and/or xclip (X11) to copy rich text")
+        if len(failures) == attempted:
+            raise failures[-1]
 
 
 def run(cmd, stdin=None, env_text=None):

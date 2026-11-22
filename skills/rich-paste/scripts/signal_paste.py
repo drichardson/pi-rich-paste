@@ -132,14 +132,31 @@ def copy(signal_html, text):
             SIGNAL_PASTE_CUSTOM=base64.b64encode(custom).decode(),
         )
         run(["powershell", "-NoProfile", "-STA", "-Command", ps], cf_html(body).encode(), env)
-    elif shutil.which("wl-copy"):
-        run(["wl-copy", "--type", "chromium/x-web-custom-data"], custom)
-        run(["wl-copy", "--primary", "--type", "chromium/x-web-custom-data"], custom)
-    elif shutil.which("xclip"):
-        run(["xclip", "-selection", "clipboard", "-t", "chromium/x-web-custom-data"], custom)
-        run(["xclip", "-selection", "primary", "-t", "chromium/x-web-custom-data"], custom)
     else:
-        sys.exit("install wl-copy (Wayland) or xclip (X11) to copy Signal rich text")
+        attempted = 0
+        failures = []
+        for tool, commands in (
+            ("wl-copy", (
+                ["wl-copy", "--type", "chromium/x-web-custom-data"],
+                ["wl-copy", "--primary", "--type", "chromium/x-web-custom-data"],
+            )),
+            ("xclip", (
+                ["xclip", "-selection", "clipboard", "-t", "chromium/x-web-custom-data"],
+                ["xclip", "-selection", "primary", "-t", "chromium/x-web-custom-data"],
+            )),
+        ):
+            if not shutil.which(tool):
+                continue
+            attempted += 1
+            try:
+                for command in commands:
+                    run(command, custom)
+            except (OSError, subprocess.CalledProcessError) as error:
+                failures.append(error)
+        if not attempted:
+            sys.exit("install wl-copy (Wayland) and/or xclip (X11) to copy Signal rich text")
+        if len(failures) == attempted:
+            raise failures[-1]
 
 
 def paste(md):

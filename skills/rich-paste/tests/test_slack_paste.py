@@ -99,8 +99,40 @@ def test_copy_backends(mocker):
     slack_paste.copy(body, "x", delta)
     assert [call.args[0][0] for call in run.call_args_list] == ["xclip", "xclip"]
 
+    run = mocker.patch.object(slack_paste, "run")
+    mocker.patch.object(slack_paste.shutil, "which", side_effect=lambda name: "/usr/bin/" + name)
+    slack_paste.copy(body, "x", delta)
+    assert [call.args[0][0] for call in run.call_args_list] == ["wl-copy", "wl-copy", "xclip", "xclip"]
+
     mocker.patch.object(slack_paste.shutil, "which", return_value=None)
     with pytest.raises(SystemExit, match="wl-copy"):
+        slack_paste.copy(body, "x", delta)
+
+
+def test_copy_falls_back_when_wl_copy_fails(mocker):
+    body = "<html><body><b>x</b></body></html>"
+    delta = slack_paste.to_delta("**x**")
+    calls = []
+
+    def fake_run(command, *args, **kwargs):
+        calls.append(command[0])
+        if command[0] == "wl-copy":
+            raise subprocess.CalledProcessError(1, command)
+
+    mocker.patch.object(slack_paste, "run", side_effect=fake_run)
+    mocker.patch.object(slack_paste.platform, "system", return_value="Linux")
+    mocker.patch.object(slack_paste.shutil, "which", side_effect=lambda name: "/usr/bin/" + name)
+    slack_paste.copy(body, "x", delta)
+    assert calls == ["wl-copy", "xclip", "xclip"]
+
+
+def test_copy_raises_when_all_backends_fail(mocker):
+    body = "<html><body><b>x</b></body></html>"
+    delta = slack_paste.to_delta("**x**")
+    mocker.patch.object(slack_paste, "run", side_effect=subprocess.CalledProcessError(1, ["copy"]))
+    mocker.patch.object(slack_paste.platform, "system", return_value="Linux")
+    mocker.patch.object(slack_paste.shutil, "which", side_effect=lambda name: "/usr/bin/" + name)
+    with pytest.raises(subprocess.CalledProcessError):
         slack_paste.copy(body, "x", delta)
 
 

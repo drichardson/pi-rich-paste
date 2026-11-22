@@ -1,7 +1,7 @@
 ---
 name: rich-paste
 description: Copy Markdown to the clipboard as app-native rich text for Slack or Signal (bold, italics, monospace, strikethrough, spoilers, and links where supported) so the user can paste with Cmd+V / Ctrl+V / middle click. Use when the user asks to put something in Slack or Signal, send a chat update, or copy a message for pasting into a chat app.
-compatibility: Requires Python 3.10+. Linux also needs wl-copy or xclip; macOS uses osascript; Windows uses PowerShell.
+compatibility: Requires Python 3.10+. Linux uses every available clipboard tool (wl-copy and/or xclip); macOS uses osascript; Windows uses PowerShell.
 ---
 
 # Rich paste

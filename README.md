@@ -17,7 +17,7 @@ pi -e git:gitlab.com/drichardson/pi-rich-paste@v0.1.1
 ## Requirements
 
 - Python 3.10+
-- On Linux, `wl-copy` (Wayland) or `xclip` (X11)
+- On Linux, every available backend: `wl-copy` (Wayland) and/or `xclip` (X11)
 - macOS uses `osascript`; Windows uses PowerShell
 
 ## Usage

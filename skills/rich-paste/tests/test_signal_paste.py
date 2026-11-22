@@ -1,5 +1,6 @@
 import io
 import struct
+import subprocess
 import sys
 from pathlib import Path
 
@@ -78,8 +79,36 @@ def test_copy_backends(mocker):
     signal_paste.copy("<div>x</div>", "x")
     assert [call.args[0][0] for call in run.call_args_list] == ["xclip", "xclip"]
 
+    run = mocker.patch.object(signal_paste, "run")
+    mocker.patch.object(signal_paste.shutil, "which", side_effect=lambda name: "/usr/bin/" + name)
+    signal_paste.copy("<div>x</div>", "x")
+    assert [call.args[0][0] for call in run.call_args_list] == ["wl-copy", "wl-copy", "xclip", "xclip"]
+
     mocker.patch.object(signal_paste.shutil, "which", return_value=None)
     with pytest.raises(SystemExit, match="wl-copy"):
+        signal_paste.copy("<div>x</div>", "x")
+
+
+def test_copy_falls_back_when_wl_copy_fails(mocker):
+    calls = []
+
+    def fake_run(command, *args, **kwargs):
+        calls.append(command[0])
+        if command[0] == "wl-copy":
+            raise subprocess.CalledProcessError(1, command)
+
+    mocker.patch.object(signal_paste, "run", side_effect=fake_run)
+    mocker.patch.object(signal_paste.platform, "system", return_value="Linux")
+    mocker.patch.object(signal_paste.shutil, "which", side_effect=lambda name: "/usr/bin/" + name)
+    signal_paste.copy("<div>x</div>", "x")
+    assert calls == ["wl-copy", "xclip", "xclip"]
+
+
+def test_copy_raises_when_all_backends_fail(mocker):
+    mocker.patch.object(signal_paste, "run", side_effect=subprocess.CalledProcessError(1, ["copy"]))
+    mocker.patch.object(signal_paste.platform, "system", return_value="Linux")
+    mocker.patch.object(signal_paste.shutil, "which", side_effect=lambda name: "/usr/bin/" + name)
+    with pytest.raises(subprocess.CalledProcessError):
         signal_paste.copy("<div>x</div>", "x")
 
 
