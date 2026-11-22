@@ -1,5 +1,5 @@
 [project]
-name = "rich-paste-dev"
+name = "pi-rich-paste-dev"
 version = "0"
 requires-python = ">=3.10"
 
