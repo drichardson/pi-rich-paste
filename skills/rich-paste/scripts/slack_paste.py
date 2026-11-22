@@ -7,15 +7,10 @@ Usage:
   slack_paste.py --self-test
 """
 
-import base64
 import html
+import clipboard
 import json
-import os
-import platform
 import re
-import shutil
-import struct
-import subprocess
 import sys
 import unicodedata
 
@@ -224,90 +219,12 @@ def to_delta(md):
     return {"ops": ops}
 
 
-def chromium_custom_data(pairs):
-    """Chromium's web-custom-data pickle: u32 payload size, u32 count, then u32-length UTF-16LE strings padded to 4."""
-    body = struct.pack("<I", len(pairs))
-    for s in (s for pair in pairs for s in pair):
-        raw = s.encode("utf-16le")
-        body += struct.pack("<I", len(raw) // 2) + raw + b"\0" * (-len(raw) % 4)
-    return struct.pack("<I", len(body)) + body
-
-
-def cf_html(body):
-    """Windows CF_HTML needs byte offsets into its own header."""
-    header = (
-        "Version:0.9\r\nStartHTML:{:010d}\r\nEndHTML:{:010d}\r\n"
-        "StartFragment:{:010d}\r\nEndFragment:{:010d}\r\n"
-    )
-    doc = "<!--StartFragment-->" + body + "<!--EndFragment-->"
-    start = len(header.format(0, 0, 0, 0).encode())
-    end = start + len(doc.encode())
-    return header.format(start, end, start + len("<!--StartFragment-->"), end - len("<!--EndFragment-->")) + doc
-
-
-MAC_COPY = """
-ObjC.import("AppKit");
-const env = $.NSProcessInfo.processInfo.environment;
-const get = k => $.NSData.alloc.initWithBase64EncodedStringOptions(env.objectForKey(k), 0);
-const pb = $.NSPasteboard.generalPasteboard;
-pb.clearContents;
-pb.setDataForType(get("SP_HTML"), "public.html");
-pb.setDataForType(get("SP_TEXT"), "public.utf8-plain-text");
-pb.setDataForType(get("SP_CUSTOM"), "org.chromium.web-custom-data");
-"""
-
-
-def copy(body, text, delta):
-    system = platform.system()
-    if system == "Darwin":
-        custom = chromium_custom_data([("public.utf8-plain-text", text), ("slack/texty", json.dumps(delta, ensure_ascii=False))])
-        b64 = lambda b: base64.b64encode(b).decode()
-        env = dict(os.environ, SP_HTML=b64(body.encode()), SP_TEXT=b64(text.encode()), SP_CUSTOM=b64(custom))
-        subprocess.run(["osascript", "-l", "JavaScript", "-e", MAC_COPY], check=True, env=env, stdout=subprocess.DEVNULL)
-    elif system == "Windows":
-        ps = (
-            "Add-Type -AssemblyName System.Windows.Forms;"
-            "$h=[Console]::In.ReadToEnd();"
-            "$d=New-Object System.Windows.Forms.DataObject;"
-            "$d.SetData('HTML Format',$h);"
-            "$d.SetData([System.Windows.Forms.DataFormats]::UnicodeText,$env:SLACK_PASTE_TEXT);"
-            "[System.Windows.Forms.Clipboard]::SetDataObject($d,$true)"
-        )
-        run(["powershell", "-NoProfile", "-STA", "-Command", ps], cf_html(body), env_text=text)
-    else:
-        attempted = 0
-        failures = []
-        for tool, commands in (
-            ("wl-copy", (
-                ["wl-copy", "--type", "text/html"],
-                ["wl-copy", "--primary", "--type", "text/html"],
-            )),
-            ("xclip", (
-                ["xclip", "-selection", "clipboard", "-t", "text/html"],
-                ["xclip", "-selection", "primary", "-t", "text/html"],
-            )),
-        ):
-            if not shutil.which(tool):
-                continue
-            attempted += 1
-            try:
-                for command in commands:
-                    run(command, body)
-            except (OSError, subprocess.CalledProcessError) as error:
-                failures.append(error)
-        if not attempted:
-            sys.exit("install wl-copy (Wayland) and/or xclip (X11) to copy rich text")
-        if len(failures) == attempted:
-            raise failures[-1]
-
-
-def run(cmd, stdin=None, env_text=None):
-    env = dict(os.environ, SLACK_PASTE_TEXT=env_text) if env_text is not None else None
-    subprocess.run(cmd, input=stdin.encode() if stdin else None, check=True, env=env)
-
-
 def paste(md):
-    copy(to_html(md), md.strip(), to_delta(md))
+    body, text = to_html(md), md.strip()
+    delta = to_delta(md)
+    clipboard.write(body, text, clipboard.chromium_custom_data([
+        ("public.utf8-plain-text", text), ("slack/texty", json.dumps(delta, ensure_ascii=False))
+    ]))
 
 
 def self_test():
@@ -351,8 +268,6 @@ def self_test():
     ], d
     t = [op["insert"] for op in to_delta("| a | bb |\n|---|---|\n| ✅ | **2** |\n| ⚠️ x |")["ops"] if op["insert"] != "\n"]
     assert t == ["a    | bb", "-----+---", "✅   | 2", "⚠️ x |"], t
-    blob = chromium_custom_data([("k", "ab")])
-    assert blob == struct.pack("<IIIhhI", 20, 1, 1, ord("k"), 0, 2) + "ab".encode("utf-16le"), blob
     print("ok")
 
 

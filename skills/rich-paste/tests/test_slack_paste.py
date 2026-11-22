@@ -12,11 +12,12 @@ import pytest
 SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import slack_paste  # noqa: E402
+import clipboard  # noqa: E402
 
 
 def read_custom_data(blob):
     size, count = struct.unpack_from("<II", blob)
-    assert size == len(blob) - 4
+    assert size == len(blob)
     pos, out = 8, []
     for _ in range(count * 2):
         (n,) = struct.unpack_from("<I", blob, pos)
@@ -67,82 +68,15 @@ def test_delta_edge_cases():
     assert sum(1 for op in fenced if op.get("attributes") == {"code-block": True}) == 3
 
 
-def test_custom_data_round_trip():
-    pairs = [("public.utf8-plain-text", "odd"), ("slack/texty", "even 👀")]
-    assert read_custom_data(slack_paste.chromium_custom_data(pairs)) == dict(pairs)
-
-
-def test_copy_backends(mocker):
-    body = "<html><body><b>x</b></body></html>"
-    delta = slack_paste.to_delta("**x**")
-
-    run = mocker.patch.object(slack_paste.subprocess, "run")
-    mocker.patch.object(slack_paste.platform, "system", return_value="Darwin")
-    slack_paste.copy(body, "x", delta)
-    assert run.call_args.args[0][0] == "osascript"
-    assert run.call_args.kwargs["env"]["SP_TEXT"]
-
-    run = mocker.patch.object(slack_paste, "run")
-    mocker.patch.object(slack_paste.platform, "system", return_value="Windows")
-    slack_paste.copy(body, "x", delta)
-    assert isinstance(run.call_args.args[1], str)
-    assert run.call_args.kwargs["env_text"] == "x"
-
-    run = mocker.patch.object(slack_paste, "run")
-    mocker.patch.object(slack_paste.platform, "system", return_value="Linux")
-    mocker.patch.object(slack_paste.shutil, "which", side_effect=lambda name: "/usr/bin/wl-copy" if name == "wl-copy" else None)
-    slack_paste.copy(body, "x", delta)
-    assert [call.args[0][0] for call in run.call_args_list] == ["wl-copy", "wl-copy"]
-
-    run = mocker.patch.object(slack_paste, "run")
-    mocker.patch.object(slack_paste.shutil, "which", side_effect=lambda name: "/usr/bin/xclip" if name == "xclip" else None)
-    slack_paste.copy(body, "x", delta)
-    assert [call.args[0][0] for call in run.call_args_list] == ["xclip", "xclip"]
-
-    run = mocker.patch.object(slack_paste, "run")
-    mocker.patch.object(slack_paste.shutil, "which", side_effect=lambda name: "/usr/bin/" + name)
-    slack_paste.copy(body, "x", delta)
-    assert [call.args[0][0] for call in run.call_args_list] == ["wl-copy", "wl-copy", "xclip", "xclip"]
-
-    mocker.patch.object(slack_paste.shutil, "which", return_value=None)
-    with pytest.raises(SystemExit, match="wl-copy"):
-        slack_paste.copy(body, "x", delta)
-
-
-def test_copy_falls_back_when_wl_copy_fails(mocker):
-    body = "<html><body><b>x</b></body></html>"
-    delta = slack_paste.to_delta("**x**")
-    calls = []
-
-    def fake_run(command, *args, **kwargs):
-        calls.append(command[0])
-        if command[0] == "wl-copy":
-            raise subprocess.CalledProcessError(1, command)
-
-    mocker.patch.object(slack_paste, "run", side_effect=fake_run)
-    mocker.patch.object(slack_paste.platform, "system", return_value="Linux")
-    mocker.patch.object(slack_paste.shutil, "which", side_effect=lambda name: "/usr/bin/" + name)
-    slack_paste.copy(body, "x", delta)
-    assert calls == ["wl-copy", "xclip", "xclip"]
-
-
-def test_copy_raises_when_all_backends_fail(mocker):
-    body = "<html><body><b>x</b></body></html>"
-    delta = slack_paste.to_delta("**x**")
-    mocker.patch.object(slack_paste, "run", side_effect=subprocess.CalledProcessError(1, ["copy"]))
-    mocker.patch.object(slack_paste.platform, "system", return_value="Linux")
-    mocker.patch.object(slack_paste.shutil, "which", side_effect=lambda name: "/usr/bin/" + name)
-    with pytest.raises(subprocess.CalledProcessError):
-        slack_paste.copy(body, "x", delta)
-
-
-def test_run(mocker):
-    run = mocker.patch.object(slack_paste.subprocess, "run")
-    slack_paste.run(["echo"], stdin="abc", env_text="text")
-    assert run.call_args.kwargs["input"] == b"abc"
-    assert run.call_args.kwargs["env"]["SLACK_PASTE_TEXT"] == "text"
-    slack_paste.run(["echo"])
-    assert run.call_args.kwargs["env"] is None
+def test_paste_has_public_text_and_slack_delta(mocker):
+    write = mocker.patch.object(slack_paste.clipboard, "write")
+    slack_paste.paste("**x**")
+    body, text, custom = write.call_args.args
+    assert body == "<html><body><p><b>x</b></p></body></html>"
+    assert text == "**x**"
+    size, count = struct.unpack_from("<II", custom)
+    assert size == len(custom) - 4
+    assert count == 2
 
 
 def test_main(mocker, tmp_path):

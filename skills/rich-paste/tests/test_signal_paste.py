@@ -9,11 +9,12 @@ import pytest
 SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import signal_paste  # noqa: E402
+import clipboard  # noqa: E402
 
 
 def read_custom_data(blob):
     size, count = struct.unpack_from("<II", blob)
-    assert size == len(blob) - 4
+    assert size == len(blob)
     pos, values = 8, []
     for _ in range(count * 2):
         (length,) = struct.unpack_from("<I", blob, pos)
@@ -50,72 +51,15 @@ def test_markdown_links():
     )
 
 
-def test_custom_data_round_trip():
-    pairs = [("text/plain", "odd"), ("text/signal", "even 👀")]
-    assert read_custom_data(signal_paste.chromium_custom_data(pairs)) == dict(pairs)
-
-
-def test_copy_backends(mocker):
-    run = mocker.patch.object(signal_paste, "run")
-    mocker.patch.object(signal_paste.platform, "system", return_value="Darwin")
-    signal_paste.copy("<div>x</div>", "x")
-    assert run.call_args.args[0][0] == "osascript"
-    assert run.call_args.kwargs["env"]["SIGNAL_PASTE_TEXT"]
-
-    run = mocker.patch.object(signal_paste, "run")
-    mocker.patch.object(signal_paste.platform, "system", return_value="Windows")
-    signal_paste.copy("<div>x</div>", "x")
-    assert isinstance(run.call_args.args[1], bytes)
-    assert run.call_args.args[2]["SIGNAL_PASTE_TEXT"] == "x"
-
-    run = mocker.patch.object(signal_paste, "run")
-    mocker.patch.object(signal_paste.platform, "system", return_value="Linux")
-    mocker.patch.object(signal_paste.shutil, "which", side_effect=lambda name: "/usr/bin/wl-copy" if name == "wl-copy" else None)
-    signal_paste.copy("<div>x</div>", "x")
-    assert [call.args[0][0] for call in run.call_args_list] == ["wl-copy", "wl-copy"]
-
-    run = mocker.patch.object(signal_paste, "run")
-    mocker.patch.object(signal_paste.shutil, "which", side_effect=lambda name: "/usr/bin/xclip" if name == "xclip" else None)
-    signal_paste.copy("<div>x</div>", "x")
-    assert [call.args[0][0] for call in run.call_args_list] == ["xclip", "xclip"]
-
-    run = mocker.patch.object(signal_paste, "run")
-    mocker.patch.object(signal_paste.shutil, "which", side_effect=lambda name: "/usr/bin/" + name)
-    signal_paste.copy("<div>x</div>", "x")
-    assert [call.args[0][0] for call in run.call_args_list] == ["wl-copy", "wl-copy", "xclip", "xclip"]
-
-    mocker.patch.object(signal_paste.shutil, "which", return_value=None)
-    with pytest.raises(SystemExit, match="wl-copy"):
-        signal_paste.copy("<div>x</div>", "x")
-
-
-def test_copy_falls_back_when_wl_copy_fails(mocker):
-    calls = []
-
-    def fake_run(command, *args, **kwargs):
-        calls.append(command[0])
-        if command[0] == "wl-copy":
-            raise subprocess.CalledProcessError(1, command)
-
-    mocker.patch.object(signal_paste, "run", side_effect=fake_run)
-    mocker.patch.object(signal_paste.platform, "system", return_value="Linux")
-    mocker.patch.object(signal_paste.shutil, "which", side_effect=lambda name: "/usr/bin/" + name)
-    signal_paste.copy("<div>x</div>", "x")
-    assert calls == ["wl-copy", "xclip", "xclip"]
-
-
-def test_copy_raises_when_all_backends_fail(mocker):
-    mocker.patch.object(signal_paste, "run", side_effect=subprocess.CalledProcessError(1, ["copy"]))
-    mocker.patch.object(signal_paste.platform, "system", return_value="Linux")
-    mocker.patch.object(signal_paste.shutil, "which", side_effect=lambda name: "/usr/bin/" + name)
-    with pytest.raises(subprocess.CalledProcessError):
-        signal_paste.copy("<div>x</div>", "x")
-
-
-def test_run(mocker):
-    run = mocker.patch.object(signal_paste.subprocess, "run")
-    signal_paste.run(["echo"], stdin=b"x", env={"A": "B"})
-    run.assert_called_once_with(["echo"], input=b"x", check=True, env={"A": "B"})
+def test_paste_items_and_payload(mocker):
+    write = mocker.patch.object(signal_paste.clipboard, "write")
+    signal_paste.paste("**x** [link](https://example.com)")
+    body, text, custom = write.call_args.args
+    assert body == '<html><body><div><strong>x</strong> link (https://example.com)</div></body></html>'
+    assert text == "x link (https://example.com)"
+    size, count = struct.unpack_from("<II", custom)
+    assert size == len(custom) - 4
+    assert count == 3
 
 
 def test_main(mocker, tmp_path):
