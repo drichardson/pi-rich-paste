@@ -4,21 +4,6 @@ test:
     matrix:
       - PYTHON_VERSION: ["3.10", "3.15"]
   script:
-    - pip install --quiet pytest pytest-mock
-    - pytest -q skills/rich-paste/tests
-
-coverage:
-  image: python:3.15-slim
-  script:
     - pip install --quiet pytest pytest-mock coverage
     - coverage run --branch -m pytest -q skills/rich-paste/tests
     - coverage report --fail-under=95
-    - coverage xml
-    - |
-      if [ -n "$CODECOV_TOKEN" ]; then
-        curl -Os https://cli.codecov.io/latest/linux/codecov
-        chmod +x codecov
-        ./codecov upload-process -t "$CODECOV_TOKEN" -f coverage.xml
-      else
-        echo "CODECOV_TOKEN is not set; skipping upload."
-      fi
