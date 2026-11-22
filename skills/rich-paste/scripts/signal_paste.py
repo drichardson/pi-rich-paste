@@ -175,8 +175,7 @@ def self_test():
     print("ok")
 
 
-if __name__ == "__main__":
-    args = sys.argv[1:]
+def main(args):
     if args and args[0] == "--self-test":
         self_test()
     else:
@@ -186,3 +185,7 @@ if __name__ == "__main__":
             "Signal-ready rich text copied — paste into the Signal composer with Cmd+V / Ctrl+V (or middle click on Linux).",
             file=sys.stderr,
         )
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
