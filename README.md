@@ -1,29 +1,18 @@
 # rich-paste
 
-A [Pi](https://pi.dev) package and portable [Agent Skill](https://agentskills.io) that copies Markdown to the clipboard as rich text for Slack and Signal. The skill writes each app's native clipboard representation, so formatting survives the paste instead of arriving as asterisks.
+A [Pi](https://pi.dev) package that copies Markdown to the clipboard as rich text for Slack and Signal. The skill writes each app's native clipboard representation, so formatting survives the paste instead of arriving as asterisks.
 
 ## Install
 
 ```bash
-pi install git:gitlab.com:drichardson/rich-paste@v0.1.1
+pi install git:gitlab.com/drichardson/rich-paste@v0.1.1
 ```
 
 Or try it without changing settings:
 
 ```bash
-pi -e git:gitlab.com:drichardson/rich-paste@v0.1.1
+pi -e git:gitlab.com/drichardson/rich-paste@v0.1.1
 ```
-
-## OpenCode and other agents
-
-`skills/rich-paste` is a standard Agent Skill, so any host that reads `SKILL.md` can use it directly. For OpenCode, copy it to the global skills directory and start a new session:
-
-```bash
-mkdir -p ~/.config/opencode/skills
-cp -R skills/rich-paste ~/.config/opencode/skills/
-```
-
-For one project, use `.opencode/skills/` instead. OpenCode also reads `.agents/skills/` and `~/.agents/skills/`, but avoid those when Pi is installed as a package: Pi scans the same paths and would see two skills with the same name.
 
 ## Requirements
 
