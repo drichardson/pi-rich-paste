@@ -1,0 +1,49 @@
+# rich-paste
+
+A [Pi](https://pi.dev) package that copies Markdown to the clipboard as rich text for Slack and Signal. The skill writes each app's native clipboard representation, so formatting survives the paste instead of arriving as asterisks.
+
+## Install
+
+```bash
+pi install git:gitlab.com/drichardson/rich-paste@v0.1.0
+```
+
+Or try it without changing settings:
+
+```bash
+pi -e git:gitlab.com/drichardson/rich-paste@v0.1.0
+```
+
+## Requirements
+
+- [uv](https://docs.astral.sh/uv/)
+- On Linux, `wl-copy` (Wayland) or `xclip` (X11)
+- macOS uses `osascript`; Windows uses PowerShell
+
+## Usage
+
+```bash
+./scripts/paste.py slack message.md
+./scripts/paste.py signal message.md
+cat message.md | ./scripts/paste.py signal
+```
+
+Common formatting: `**bold**`, `*italics*`, `` `monospace` ``, `~~strikethrough~~`.
+
+Slack additionally supports headings, lists, quotes, links, tables, fenced code blocks, and Unicode emoji.
+
+Signal additionally supports `||spoiler||`. Markdown links become `label (url)` because Signal has no rich hyperlink style; headings, lists, tables, quotes, and fenced code blocks stay literal.
+
+## Adding an app
+
+Add a module in `skills/rich-paste/scripts/` exposing `paste(markdown)`, then register it in `TARGETS` in `paste.py`.
+
+## Tests
+
+```bash
+skills/rich-paste/tests/test_paste.py
+skills/rich-paste/tests/test_slack_paste.py
+skills/rich-paste/tests/test_signal_paste.py
+```
+
+Each converter also has a `--self-test` flag that does not touch the clipboard.

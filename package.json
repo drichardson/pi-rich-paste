@@ -1,0 +1,14 @@
+{
+  "name": "rich-paste",
+  "version": "0.1.0",
+  "description": "Copy Markdown to the clipboard as app-native rich text for Slack and Signal",
+  "keywords": ["pi-package", "pi-skill"],
+  "repository": {
+    "type": "git",
+    "url": "git+https://gitlab.com/drichardson/rich-paste.git"
+  },
+  "files": ["skills", "README.md"],
+  "pi": {
+    "skills": ["./skills"]
+  }
+}
