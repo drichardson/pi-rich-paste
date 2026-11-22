@@ -1,5 +1,8 @@
 test:
-  image: python:3.9-slim
+  image: python:$PYTHON_VERSION-slim
+  parallel:
+    matrix:
+      - PYTHON_VERSION: ["3.9", "3.15"]
   script:
     - ./skills/rich-paste/tests/test_paste.py
     - ./skills/rich-paste/tests/test_signal_paste.py
