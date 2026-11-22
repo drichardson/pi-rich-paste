@@ -40,11 +40,13 @@ Add a module in `skills/rich-paste/scripts/` exposing `paste(markdown)`, then re
 
 ## Tests
 
+uv is a development tool only; consumers run the skill with `python3`.
+
 ```bash
-pip install pytest pytest-mock coverage
-pytest skills/rich-paste/tests
-coverage run --branch -m pytest -q skills/rich-paste/tests
-coverage report --fail-under=95
+uv sync
+uv run pytest skills/rich-paste/tests
+uv run coverage run --branch -m pytest skills/rich-paste/tests
+uv run coverage report --fail-under=95
 ```
 
 Coverage must stay at or above 95%. Each converter also has a `--self-test` flag that does not touch the clipboard.

@@ -1,0 +1,10 @@
+[project]
+name = "rich-paste-dev"
+version = "0"
+requires-python = ">=3.10"
+
+[dependency-groups]
+dev = ["coverage", "pytest", "pytest-mock"]
+
+[tool.uv]
+package = false
