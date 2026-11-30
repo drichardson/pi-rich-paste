@@ -9,11 +9,17 @@ Usage:
 import sys
 
 import discord_paste
+import gdocs_paste
 import signal_paste
 import slack_paste
 
 # Add a target by importing its module and exposing paste(markdown) and DONE_MESSAGE.
-TARGETS = {"discord": discord_paste, "signal": signal_paste, "slack": slack_paste}
+TARGETS = {
+    "discord": discord_paste,
+    "gdocs": gdocs_paste,
+    "signal": signal_paste,
+    "slack": slack_paste,
+}
 
 
 def paste(target, markdown):

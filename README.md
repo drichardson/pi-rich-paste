@@ -1,6 +1,6 @@
 # pi-rich-paste
 
-A [Pi](https://pi.dev) package that copies Markdown to the clipboard in each app's native form — Slack's delta, Signal's HTML, Discord's markup — so formatting survives the paste instead of arriving as asterisks.
+A [Pi](https://pi.dev) package that copies Markdown to the clipboard in each app's native form — Slack's delta, Signal's HTML, Discord's markup, Google Docs' HTML — so formatting survives the paste instead of arriving as asterisks.
 
 ## Install
 
@@ -28,6 +28,7 @@ Git installs work too: `pi install git:github.com/drichardson/pi-rich-paste`.
 ./scripts/paste.py slack message.md
 ./scripts/paste.py signal message.md
 ./scripts/paste.py discord message.md
+./scripts/paste.py gdocs message.md
 cat message.md | ./scripts/paste.py signal
 ```
 
@@ -38,6 +39,8 @@ Slack additionally supports headings, lists, quotes, links, tables, fenced code 
 Signal additionally supports `||spoiler||`. Markdown links become `label (url)` because Signal has no rich hyperlink style; headings, lists, tables, quotes, and fenced code blocks stay literal.
 
 Discord renders its own markup subset out of message text and ignores HTML, so that target copies text rather than rich text: headings up to three levels, lists, quotes, `||spoiler||`, `[masked links](url)`, and fenced code blocks. Tables become an aligned code block. Source text is backslash-escaped, so `__init__` and `snake_case` arrive as typed.
+
+Google Docs imports semantic HTML into its own document model, so headings, nested lists, links, and tables paste as native Docs structures, and blockquotes arrive as indented paragraphs. Fenced code blocks arrive preformatted in Courier New, inline `code` likewise, and `||spoiler||` markers are dropped with the text left visible.
 
 ## Adding an app
 
