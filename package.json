@@ -1,6 +1,6 @@
 {
   "name": "pi-rich-paste",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Pi skill that copies Markdown to the clipboard as app-native rich text for Slack and Signal",
   "keywords": [
     "pi-package",
