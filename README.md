@@ -55,10 +55,12 @@ Coverage must stay at or above 95%. Each converter also has a `--self-test` flag
 
 ## Releasing
 
-Bump `version` in `package.json`, commit, then publish a GitHub release whose tag is `v<version>`:
+Publishing runs from a GitHub release. Bump `version` in `package.json`, commit, then publish a release whose tag is `v<version>`:
 
 ```bash
 gh release create v0.2.0 --generate-notes
 ```
 
-The `publish` workflow tests the tagged commit, checks the tag against `package.json`, and publishes to npm. It needs an `NPM_TOKEN` repository secret; once the package exists on npm, trusted publishing can replace that secret.
+The `publish` workflow tests the tagged commit, checks the tag against `package.json`, and publishes to npm through [trusted publishing](https://docs.npmjs.com/trusted-publishers), which exchanges the job's OIDC identity for a short-lived credential — there is no npm token to store or rotate, and provenance is generated automatically.
+
+npm only accepts that from a package whose trusted publisher names this repository and `publish.yml`, and that setting lives on the package settings page at npmjs.com, which requires the package to exist. So the first version is published by hand once (`npm login && npm publish`); every release after that is just the tag.
