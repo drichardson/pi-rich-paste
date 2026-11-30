@@ -12,6 +12,11 @@ import html
 import re
 import sys
 
+DONE_MESSAGE = (
+    "Signal-ready rich text copied — paste into the Signal composer with Cmd+V / Ctrl+V "
+    "(or middle click on Linux)."
+)
+
 INLINE = re.compile(
     r"\[(?P<link_text>[^\]\n]+)\]\((?P<link_href>[^)\s]+)\)"
     r"|`(?P<monospace>[^`\n]+)`"
@@ -93,10 +98,7 @@ def main(args):
     else:
         md = open(args[0], encoding="utf-8").read() if args else sys.stdin.read()
         paste(md)
-        print(
-            "Signal-ready rich text copied — paste into the Signal composer with Cmd+V / Ctrl+V (or middle click on Linux).",
-            file=sys.stderr,
-        )
+        print(DONE_MESSAGE, file=sys.stderr)
 
 
 if __name__ == "__main__":

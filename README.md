@@ -1,6 +1,6 @@
 # pi-rich-paste
 
-A [Pi](https://pi.dev) package that copies Markdown to the clipboard as rich text for Slack and Signal. The skill writes each app's native clipboard representation, so formatting survives the paste instead of arriving as asterisks.
+A [Pi](https://pi.dev) package that copies Markdown to the clipboard in each app's native form — Slack's delta, Signal's HTML, Discord's markup — so formatting survives the paste instead of arriving as asterisks.
 
 ## Install
 
@@ -27,6 +27,7 @@ Git installs work too: `pi install git:github.com/drichardson/pi-rich-paste`.
 ```bash
 ./scripts/paste.py slack message.md
 ./scripts/paste.py signal message.md
+./scripts/paste.py discord message.md
 cat message.md | ./scripts/paste.py signal
 ```
 
@@ -36,9 +37,11 @@ Slack additionally supports headings, lists, quotes, links, tables, fenced code 
 
 Signal additionally supports `||spoiler||`. Markdown links become `label (url)` because Signal has no rich hyperlink style; headings, lists, tables, quotes, and fenced code blocks stay literal.
 
+Discord renders its own markup subset out of message text and ignores HTML, so that target copies text rather than rich text: headings up to three levels, lists, quotes, `||spoiler||`, `[masked links](url)`, and fenced code blocks. Tables become an aligned code block. Source text is backslash-escaped, so `__init__` and `snake_case` arrive as typed.
+
 ## Adding an app
 
-Add a module in `skills/rich-paste/scripts/` exposing `paste(markdown)`, then register it in `TARGETS` in `paste.py`.
+Add a module in `skills/rich-paste/scripts/` exposing `paste(markdown)` and `DONE_MESSAGE`, then register it in `TARGETS` in `paste.py`.
 
 ## Tests
 

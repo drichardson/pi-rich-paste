@@ -1,14 +1,15 @@
 {
   "name": "pi-rich-paste",
   "version": "0.2.3",
-  "description": "Pi skill that copies Markdown to the clipboard as app-native rich text for Slack and Signal",
+  "description": "Pi skill that copies Markdown to the clipboard as app-native rich text for Slack, Signal and Discord",
   "keywords": [
     "pi-package",
     "pi-skill",
     "clipboard",
     "rich-text",
     "slack",
-    "signal"
+    "signal",
+    "discord"
   ],
   "license": "MIT",
   "author": "Doug Richardson",

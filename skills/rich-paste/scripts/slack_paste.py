@@ -14,6 +14,11 @@ import re
 import sys
 import unicodedata
 
+DONE_MESSAGE = (
+    "Slack-ready rich text copied — paste into the Slack composer with Cmd+V / Ctrl+V "
+    "(or middle click on Linux)."
+)
+
 # Bold, strike and italic runs are formatted again inside, so a link or code in bold keeps working.
 INLINE = re.compile(
     r"`(?P<code>[^`]+)`"
@@ -277,7 +282,7 @@ def main(args):
     else:
         md = open(args[0], encoding="utf-8").read() if args else sys.stdin.read()
         paste(md)
-        print("Rich text copied — paste into Slack with Cmd+V / Ctrl+V (or middle click on Linux).", file=sys.stderr)
+        print(DONE_MESSAGE, file=sys.stderr)
 
 
 if __name__ == "__main__":
