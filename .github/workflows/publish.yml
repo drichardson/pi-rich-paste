@@ -66,6 +66,8 @@ jobs:
 
       # No token: the npm CLI exchanges the job's OIDC identity for a
       # short-lived credential, and provenance is generated automatically.
+      # The trusted publisher only permits staging, so a maintainer approves
+      # the version with 2FA before it goes live.
       - name: Publish
         if: steps.published.outputs.already != 'true' || inputs.dry_run
         env:
@@ -75,4 +77,4 @@ jobs:
           case "$(node -p 'require("./package.json").version')" in
             *-*) tag=next ;;
           esac
-          npm publish --access public --tag "$tag" $DRY_RUN
+          npm stage publish --access public --tag "$tag" $DRY_RUN
