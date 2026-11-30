@@ -61,13 +61,6 @@ Publishing runs from a GitHub release. Bump `version` in `package.json`, commit,
 gh release create v0.2.0 --generate-notes
 ```
 
-The `publish` workflow tests the tagged commit, checks the tag against `package.json`, and submits the tarball to npm's staging area with `npm stage publish`. It authenticates through [trusted publishing](https://docs.npmjs.com/trusted-publishers) — the job's OIDC identity replaces any token — and provenance is generated automatically.
+The `publish` workflow tests the tagged commit, checks the tag against `package.json`, and publishes straight to npm through [trusted publishing](https://docs.npmjs.com/trusted-publishers) — the job's OIDC identity replaces any token, and provenance is generated automatically. Prerelease versions go to the `next` dist-tag instead of `latest`.
 
-Staged versions are not visible until a maintainer approves them with 2FA:
-
-```bash
-npm stage list            # stage id, version, and dist-tag
-npm stage approve <id>
-```
-
-The Staged Packages tab on npmjs.com does the same thing for one version or a batch. The trusted publisher permits staging only, so CI cannot put a version live on its own.
+The trusted publisher on npm is scoped to this repository and `publish.yml`, which is what keeps any other workflow — or a leaked token — from shipping a version.
