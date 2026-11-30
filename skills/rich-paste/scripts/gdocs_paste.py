@@ -97,8 +97,8 @@ def list_html(entries, i, level):
 
 
 def table_html(head, rows):
-    def cells(tag, cells):
-        return "".join("<%s>%s</%s>" % (tag, inline(c), tag) for c in cells)
+    def cells(tag, values):
+        return "".join("<%s>%s</%s>" % (tag, inline(v), tag) for v in values)
 
     return '<table border="1" cellpadding="4" cellspacing="0"><thead><tr>%s</tr></thead><tbody>%s</tbody></table>' % (
         cells("th", head),
