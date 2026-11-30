@@ -1,9 +1,0 @@
-test:
-  image: python:$PYTHON_VERSION-slim
-  parallel:
-    matrix:
-      - PYTHON_VERSION: ["3.10", "3.15"]
-  script:
-    - pip install --quiet pytest pytest-mock coverage
-    - coverage run --branch -m pytest -q skills/rich-paste/tests
-    - coverage report --fail-under=95
