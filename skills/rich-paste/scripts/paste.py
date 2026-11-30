@@ -8,15 +8,18 @@ Usage:
 
 import sys
 
+import discord_paste
 import signal_paste
 import slack_paste
 
-# Add a target by importing its module and exposing paste(markdown).
-TARGETS = {"slack": slack_paste.paste, "signal": signal_paste.paste}
+# Add a target by importing its module and exposing paste(markdown) and DONE_MESSAGE.
+TARGETS = {"discord": discord_paste, "signal": signal_paste, "slack": slack_paste}
 
 
 def paste(target, markdown):
-    TARGETS[target](markdown)
+    module = TARGETS[target]
+    module.paste(markdown)
+    print(module.DONE_MESSAGE, file=sys.stderr)
 
 
 def main(argv):
@@ -24,10 +27,6 @@ def main(argv):
         sys.exit("usage: paste.py {%s} [file.md]" % "|".join(TARGETS))
     markdown = open(argv[1], encoding="utf-8").read() if len(argv) == 2 else sys.stdin.read()
     paste(argv[0], markdown)
-    print(
-        f"{argv[0].capitalize()}-ready rich text copied — paste with Cmd+V / Ctrl+V (or middle click on Linux).",
-        file=sys.stderr,
-    )
 
 
 if __name__ == "__main__":

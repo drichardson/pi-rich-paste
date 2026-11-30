@@ -18,6 +18,20 @@ pb.setDataForType(get("PASTE_TEXT"), "public.utf8-plain-text");
 if (env.objectForKey("PASTE_CUSTOM")) pb.setDataForType(get("PASTE_CUSTOM"), "org.chromium.web-custom-data");
 """
 
+MAC_TEXT_COPY = """
+ObjC.import("AppKit");
+const env = $.NSProcessInfo.processInfo.environment;
+const data = $.NSData.alloc.initWithBase64EncodedStringOptions(env.objectForKey("PASTE_TEXT"), 0);
+const pb = $.NSPasteboard.generalPasteboard;
+pb.clearContents;
+pb.setDataForType(data, "public.utf8-plain-text");
+"""
+
+WINDOWS_TEXT_COPY = (
+    "Add-Type -AssemblyName System.Windows.Forms;"
+    "[System.Windows.Forms.Clipboard]::SetText($env:PASTE_TEXT)"
+)
+
 
 def run(cmd, stdin=None, env=None):
     subprocess.run(cmd, input=stdin, check=True, env=env)
@@ -66,32 +80,47 @@ def write(body, text, custom=None):
         )
     else:
         mime = "chromium/x-web-custom-data" if custom else "text/html"
-        data = custom or body.encode()
-        if os.environ.get("WAYLAND_DISPLAY"):
+        _linux(custom or body.encode(), mime)
+
+
+def write_text(text):
+    """Copy plain text only, for apps that read their own markup out of the text."""
+    system = platform.system()
+    if system == "Darwin":
+        encoded = base64.b64encode(text.encode()).decode()
+        run(["osascript", "-l", "JavaScript", "-e", MAC_TEXT_COPY], env=dict(os.environ, PASTE_TEXT=encoded))
+    elif system == "Windows":
+        run(["powershell", "-NoProfile", "-STA", "-Command", WINDOWS_TEXT_COPY], env=dict(os.environ, PASTE_TEXT=text))
+    else:
+        _linux(text.encode(), "text/plain;charset=utf-8")
+
+
+def _linux(data, mime):
+    if os.environ.get("WAYLAND_DISPLAY"):
+        try:
+            wayland_clipboard.write(data, mime)
+            return
+        except OSError:
+            pass
+
+    attempted = 0
+    failures = []
+    for tool, args in (("wl-copy", ["--type", mime]), ("xclip", ["-t", mime])):
+        if not shutil.which(tool):
+            continue
+        attempted += 1
+        for primary in (False, True):
             try:
-                wayland_clipboard.write(data, mime)
-                return
-            except OSError:
-                pass
+                if tool == "wl-copy":
+                    cmd = [tool] + (["--primary"] if primary else []) + args
+                else:
+                    cmd = [tool, "-selection", "primary" if primary else "clipboard"] + args
+                run(cmd, data)
+            except (OSError, subprocess.CalledProcessError) as error:
+                failures.append(error)
+                break
 
-        attempted = 0
-        failures = []
-        for tool, args in (("wl-copy", ["--type", mime]), ("xclip", ["-t", mime])):
-            if not shutil.which(tool):
-                continue
-            attempted += 1
-            for primary in (False, True):
-                try:
-                    if tool == "wl-copy":
-                        cmd = [tool] + (["--primary"] if primary else []) + args
-                    else:
-                        cmd = [tool, "-selection", "primary" if primary else "clipboard"] + args
-                    run(cmd, data)
-                except (OSError, subprocess.CalledProcessError) as error:
-                    failures.append(error)
-                    break
-
-        if not attempted:
-            sys.exit("no Wayland data-control or wl-copy/xclip available to copy rich text")
-        if failures and len(failures) == attempted:
-            raise failures[-1]
+    if not attempted:
+        sys.exit("no Wayland data-control or wl-copy/xclip available to write the clipboard")
+    if failures and len(failures) == attempted:
+        raise failures[-1]

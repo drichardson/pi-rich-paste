@@ -150,3 +150,42 @@ def test_run(mocker):
     run = mocker.patch.object(clipboard.subprocess, "run")
     clipboard.run(["echo"], b"x", {"A": "B"})
     run.assert_called_once_with(["echo"], input=b"x", check=True, env={"A": "B"})
+
+
+def test_mac_write_text(mocker):
+    run = mac(mocker)
+    clipboard.write_text("**x**")
+    args, kwargs = run.call_args
+    assert args[0][:2] == ["osascript", "-l"]
+    assert args[0][-1] == clipboard.MAC_TEXT_COPY
+    assert base64.b64decode(kwargs["env"]["PASTE_TEXT"]) == b"**x**"
+    assert "PASTE_HTML" not in kwargs["env"]
+
+
+def test_windows_write_text(mocker):
+    run = windows(mocker)
+    clipboard.write_text("**x**")
+    args, kwargs = run.call_args
+    assert args[0][-1] == clipboard.WINDOWS_TEXT_COPY
+    assert kwargs["env"]["PASTE_TEXT"] == "**x**"
+
+
+def test_linux_write_text(mocker):
+    run = linux(mocker, ("wl-copy", "xclip"))
+    clipboard.write_text("hé 🚀")
+    calls = run.call_args_list
+    assert [c.args[0] for c in calls] == [
+        ["wl-copy", "--type", "text/plain;charset=utf-8"],
+        ["wl-copy", "--primary", "--type", "text/plain;charset=utf-8"],
+        ["xclip", "-selection", "clipboard", "-t", "text/plain;charset=utf-8"],
+        ["xclip", "-selection", "primary", "-t", "text/plain;charset=utf-8"],
+    ]
+    assert all(c.args[1] == "hé 🚀".encode() for c in calls)
+
+
+def test_linux_write_text_native_wayland(mocker):
+    linux(mocker, ())
+    native = mocker.patch.object(clipboard.wayland_clipboard, "write")
+    mocker.patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-1"})
+    clipboard.write_text("**x**")
+    native.assert_called_once_with(b"**x**", "text/plain;charset=utf-8")
