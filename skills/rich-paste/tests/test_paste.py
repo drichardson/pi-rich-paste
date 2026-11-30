@@ -27,7 +27,7 @@ def target(mocker):
 
 
 def test_targets():
-    assert set(paste.TARGETS) == {"discord", "signal", "slack"}
+    assert set(paste.TARGETS) == {"discord", "gdocs", "signal", "slack"}
 
 
 def test_dispatch(target, capsys):
