@@ -1,14 +1,33 @@
 {
   "name": "pi-rich-paste",
-  "version": "0.1.1",
-  "description": "Pi package that copies Markdown to the clipboard as app-native rich text for Slack and Signal",
-  "keywords": ["pi-package", "pi-skill"],
+  "version": "0.2.0",
+  "description": "Pi skill that copies Markdown to the clipboard as app-native rich text for Slack and Signal",
+  "keywords": [
+    "pi-package",
+    "pi-skill",
+    "clipboard",
+    "rich-text",
+    "slack",
+    "signal"
+  ],
+  "license": "MIT",
+  "author": "Doug Richardson",
+  "homepage": "https://gitlab.com/drichardson/pi-rich-paste#readme",
   "repository": {
     "type": "git",
     "url": "git+https://gitlab.com/drichardson/pi-rich-paste.git"
   },
-  "files": ["skills", "README.md"],
+  "bugs": {
+    "url": "https://gitlab.com/drichardson/pi-rich-paste/-/issues"
+  },
+  "files": [
+    "skills",
+    "!**/__pycache__",
+    "!**/*.py[cod]"
+  ],
   "pi": {
-    "skills": ["./skills"]
+    "skills": [
+      "./skills"
+    ]
   }
 }

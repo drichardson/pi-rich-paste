@@ -5,14 +5,16 @@ A [Pi](https://pi.dev) package that copies Markdown to the clipboard as rich tex
 ## Install
 
 ```bash
-pi install git:gitlab.com/drichardson/pi-rich-paste@v0.1.1
+pi install npm:pi-rich-paste
 ```
 
 Or try it without changing settings:
 
 ```bash
-pi -e git:gitlab.com/drichardson/pi-rich-paste@v0.1.1
+pi -e npm:pi-rich-paste
 ```
+
+Git installs work too: `pi install git:gitlab.com/drichardson/pi-rich-paste`.
 
 ## Requirements
 
