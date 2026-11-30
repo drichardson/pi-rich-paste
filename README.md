@@ -14,7 +14,7 @@ Or try it without changing settings:
 pi -e npm:pi-rich-paste
 ```
 
-Git installs work too: `pi install git:gitlab.com/drichardson/pi-rich-paste`.
+Git installs work too: `pi install git:github.com/drichardson/pi-rich-paste`.
 
 ## Requirements
 

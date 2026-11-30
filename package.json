@@ -12,13 +12,13 @@
   ],
   "license": "MIT",
   "author": "Doug Richardson",
-  "homepage": "https://gitlab.com/drichardson/pi-rich-paste#readme",
+  "homepage": "https://github.com/drichardson/pi-rich-paste#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://gitlab.com/drichardson/pi-rich-paste.git"
+    "url": "git+https://github.com/drichardson/pi-rich-paste.git"
   },
   "bugs": {
-    "url": "https://gitlab.com/drichardson/pi-rich-paste/-/issues"
+    "url": "https://github.com/drichardson/pi-rich-paste/issues"
   },
   "files": [
     "skills",
