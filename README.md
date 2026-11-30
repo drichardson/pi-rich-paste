@@ -52,3 +52,13 @@ uv run coverage report --fail-under=95
 ```
 
 Coverage must stay at or above 95%. Each converter also has a `--self-test` flag that does not touch the clipboard.
+
+## Releasing
+
+Bump `version` in `package.json`, commit, then publish a GitHub release whose tag is `v<version>`:
+
+```bash
+gh release create v0.2.0 --generate-notes
+```
+
+The `publish` workflow tests the tagged commit, checks the tag against `package.json`, and publishes to npm. It needs an `NPM_TOKEN` repository secret; once the package exists on npm, trusted publishing can replace that secret.
