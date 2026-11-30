@@ -53,9 +53,21 @@ jobs:
             exit 1
           fi
 
+      # A release rebuilt or re-run against a published version is a no-op
+      # rather than a failure.
+      - name: Check whether the version is already on npm
+        id: published
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          if npm view "pi-rich-paste@$version" version >/dev/null 2>&1; then
+            echo "already=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::pi-rich-paste@$version is already published, skipping"
+          fi
+
       # No token: the npm CLI exchanges the job's OIDC identity for a
       # short-lived credential, and provenance is generated automatically.
       - name: Publish
+        if: steps.published.outputs.already != 'true' || inputs.dry_run
         env:
           DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
         run: |
