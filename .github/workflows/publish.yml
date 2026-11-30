@@ -38,6 +38,10 @@ jobs:
           node-version: lts/*
           registry-url: https://registry.npmjs.org
 
+      # OIDC publishing and dist-tags need newer npm than Node ships with.
+      - name: Update npm
+        run: npm install --global npm@12
+
       - name: Check the release tag matches package.json
         if: github.event.release.tag_name
         env:
@@ -49,15 +53,14 @@ jobs:
             exit 1
           fi
 
-      # NPM_TOKEN covers the first publish. Once the package exists on npm,
-      # trusted publishing can replace it: drop the secret, keep id-token.
+      # No token: the npm CLI exchanges the job's OIDC identity for a
+      # short-lived credential, and provenance is generated automatically.
       - name: Publish
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
         run: |
           tag=latest
           case "$(node -p 'require("./package.json").version')" in
             *-*) tag=next ;;
           esac
-          npm publish --provenance --access public --tag "$tag" $DRY_RUN
+          npm publish --access public --tag "$tag" $DRY_RUN
