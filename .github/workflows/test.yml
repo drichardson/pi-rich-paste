@@ -22,3 +22,13 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: uv run --python ${{ matrix.python-version }} coverage run --branch -m pytest -q skills/rich-paste/tests
       - run: uv run --python ${{ matrix.python-version }} coverage report --fail-under=95
+
+  # Stable context for the required status check: the matrix job names change
+  # with the interpreter list, this one does not.
+  ci:
+    needs: [test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the test matrix to pass
+        run: test "${{ needs.test.result }}" = success
