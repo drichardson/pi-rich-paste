@@ -1,5 +1,6 @@
 import base64
 import os
+import wayland_clipboard
 import platform
 import shutil
 import struct
@@ -66,13 +67,16 @@ def write(body, text, custom=None):
     else:
         mime = "chromium/x-web-custom-data" if custom else "text/html"
         data = custom or body.encode()
-        commands = {
-            "wl-copy": ["--type", mime],
-            "xclip": ["-t", mime],
-        }
+        if os.environ.get("WAYLAND_DISPLAY"):
+            try:
+                wayland_clipboard.write(data, mime)
+                return
+            except OSError:
+                pass
+
         attempted = 0
         failures = []
-        for tool, args in commands.items():
+        for tool, args in (("wl-copy", ["--type", mime]), ("xclip", ["-t", mime])):
             if not shutil.which(tool):
                 continue
             attempted += 1
@@ -86,7 +90,8 @@ def write(body, text, custom=None):
                 except (OSError, subprocess.CalledProcessError) as error:
                     failures.append(error)
                     break
+
         if not attempted:
-            sys.exit("install wl-copy (Wayland) and/or xclip (X11) to copy rich text")
-        if len(failures) == attempted:
+            sys.exit("no Wayland data-control or wl-copy/xclip available to copy rich text")
+        if failures and len(failures) == attempted:
             raise failures[-1]

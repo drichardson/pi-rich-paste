@@ -1,4 +1,5 @@
 import base64
+import os
 import struct
 import subprocess
 import sys
@@ -24,6 +25,7 @@ def windows(mocker):
 def linux(mocker, tools=("wl-copy", "xclip")):
     mocker.patch.object(clipboard.platform, "system", return_value="Linux")
     mocker.patch.object(clipboard.shutil, "which", side_effect=lambda tool: tool if tool in tools else None)
+    mocker.patch.object(clipboard.wayland_clipboard, "write", side_effect=OSError("unsupported"))
     return mocker.patch.object(clipboard, "run")
 
 
@@ -123,8 +125,25 @@ def test_linux_all_failed(mocker):
 
 def test_linux_no_tools(mocker):
     linux(mocker, ())
-    with pytest.raises(SystemExit, match="wl-copy"):
+    with pytest.raises(SystemExit, match="no Wayland data-control"):
         clipboard.write("<b>x</b>", "x")
+
+
+def test_linux_native_wayland(mocker):
+    linux(mocker, ())
+    native = mocker.patch.object(clipboard.wayland_clipboard, "write")
+    mocker.patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-1"})
+    clipboard.write("<b>x</b>", "x")
+    native.assert_called_once_with(b"<b>x</b>", "text/html")
+
+
+def test_linux_native_failure_falls_back(mocker):
+    run = linux(mocker, ("wl-copy",))
+    native = mocker.patch.object(clipboard.wayland_clipboard, "write", side_effect=OSError("unsupported"))
+    mocker.patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-1"})
+    clipboard.write("<b>x</b>", "x")
+    native.assert_called_once()
+    assert run.call_args_list[0].args[0] == ["wl-copy", "--type", "text/html"]
 
 
 def test_run(mocker):
